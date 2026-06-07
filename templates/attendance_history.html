@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#0b0e14] text-white p-6">
+    <div class="max-w-md mx-auto">
+        <a href="/event/{{ event }}" class="text-[10px] font-black text-indigo-500 uppercase italic mb-6 block tracking-widest">← Return</a>
+        <h1 class="text-2xl font-black uppercase italic mb-1">{{ event }}</h1>
+        <p class="text-[10px] text-slate-600 font-bold uppercase mb-8">Section: {{ section }}</p>
+        <div class="bg-slate-900 rounded-[2rem] border border-slate-800 overflow-hidden">
+            <table class="w-full text-left text-[11px] uppercase font-bold">
+                <thead class="bg-slate-800 text-slate-500">
+                    <tr><th class="p-5">Name</th><th class="p-5 text-right">Time</th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800">
+                    {% for log in logs %}
+                    <tr class="hover:bg-indigo-600/5 transition-colors">
+                        <td class="p-5 text-white">{{ log.Name }}</td>
+                        <td class="p-5 text-right text-indigo-400">{{ log.Time }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>

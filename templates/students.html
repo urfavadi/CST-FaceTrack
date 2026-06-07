@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="/manifest.json">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style> video { transform: scaleX(1); } </style>
+</head>
+<body class="bg-[#0b0e14] text-white p-6">
+    <div class="max-w-md mx-auto">
+        <a href="/" class="text-[10px] font-black text-indigo-500 uppercase mb-4 block italic tracking-widest">← Return</a>
+        <h1 class="text-2xl font-black uppercase mb-6 italic">Registry</h1>
+
+        <div class="relative mb-6">
+            <input type="text" id="searchInput" onkeyup="searchFn()" placeholder="SEARCH BY NAME..." class="w-full bg-slate-900 border border-slate-800 p-5 rounded-3xl text-xs uppercase outline-none focus:border-indigo-500 pl-12">
+            <i class="fas fa-search absolute left-5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+        </div>
+
+        <details class="bg-slate-900/50 border border-slate-800 rounded-3xl mb-8 overflow-hidden">
+            <summary class="p-5 font-black text-[10px] uppercase cursor-pointer text-indigo-400">Add New Student +</summary>
+            <form action="/add_student_info" method="POST" class="p-5 pt-0 space-y-3">
+                <input name="name" placeholder="NAME" required class="w-full bg-black border border-slate-800 p-4 rounded-xl text-[10px] uppercase outline-none">
+                <input name="course" placeholder="COURSE" required class="w-full bg-black border border-slate-800 p-4 rounded-xl text-[10px] uppercase outline-none">
+                <div class="flex gap-2">
+                    <input name="year" placeholder="YEAR" required class="w-full bg-black border border-slate-800 p-4 rounded-xl text-[10px]">
+                    <input name="section" placeholder="SEC" required class="w-full bg-black border border-slate-800 p-4 rounded-xl text-[10px] uppercase">
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 font-black py-4 rounded-xl uppercase text-[10px]">Save Profile</button>
+            </form>
+        </details>
+
+        <div class="space-y-3" id="sList">
+            {% for s in students %}
+            <div class="student-card bg-slate-900 p-5 rounded-3xl border border-slate-800 flex justify-between items-center">
+                <div onclick="viewInfo('{{s.name}}','{{s.course}}','{{s.year}}','{{s.section}}')" class="cursor-pointer">
+                    <h3 class="name-val font-black text-[11px] uppercase tracking-tight">{{ s.name }}</h3>
+                    <p class="text-[9px] text-slate-500 uppercase">{{ s.course }}</p>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="enroll('{{ s.id }}', '{{ s.name }}')" class="w-10 h-10 rounded-xl border flex items-center justify-center {% if s.is_enrolled %} border-emerald-500 text-emerald-500 {% else %} border-indigo-500 text-indigo-400 {% endif %}">
+                        <i class="fas fa-camera text-xs"></i>
+                    </button>
+                    <a href="/delete_student/{{ s.id }}" class="w-10 h-10 bg-red-500/10 text-red-500 border border-red-500/20 rounded-xl flex items-center justify-center"><i class="fas fa-trash-alt text-[10px]"></i></a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div id="infoModal" class="fixed inset-0 bg-black/95 hidden flex items-center justify-center p-6 z-[60]">
+        <div class="bg-slate-900 w-full max-w-xs rounded-[3rem] p-8 border border-slate-800 text-center">
+            <h2 id="iName" class="text-lg font-black uppercase text-white mb-2 tracking-tighter"></h2>
+            <p id="iCourse" class="text-[10px] text-indigo-400 font-bold mb-1"></p>
+            <p id="iSec" class="text-[9px] text-slate-500 font-bold mb-8 uppercase"></p>
+            <button onclick="document.getElementById('infoModal').classList.add('hidden')" class="w-full bg-slate-800 py-4 rounded-2xl font-black uppercase text-[10px]">Close Info</button>
+        </div>
+    </div>
+
+    <div id="scanModal" class="fixed inset-0 bg-black/98 hidden flex items-center justify-center p-6 z-[60]">
+        <div class="w-full max-w-xs text-center">
+            <h2 id="mName" class="text-indigo-400 font-black uppercase text-[10px] mb-4"></h2>
+            <div class="aspect-square bg-slate-900 rounded-[3rem] overflow-hidden border-2 border-indigo-600 mb-8">
+                <video id="v" class="w-full h-full object-cover" autoplay playsinline></video>
+            </div>
+            <p id="shotLabel" class="text-white font-black text-xs mb-4">READY</p>
+            <button onclick="startCapture()" id="capBtn" class="w-full bg-indigo-600 py-5 rounded-[2rem] font-black uppercase text-xs mb-4">Start 5-Shot Enrollment</button>
+            <button onclick="closeScanner()" class="text-slate-600 font-bold uppercase text-[9px]">Cancel</button>
+        </div>
+    </div>
+
+    <canvas id="c" class="hidden"></canvas>
+    <script>
+        function searchFn() {
+            let input = document.getElementById('searchInput').value.toUpperCase();
+            let cards = document.getElementsByClassName('student-card');
+            for (let card of cards) {
+                let name = card.querySelector('.name-val').innerText;
+                card.style.display = name.includes(input) ? "flex" : "none";
+            }
+        }
+        function viewInfo(n, c, y, s) {
+            document.getElementById('iName').innerText = n;
+            document.getElementById('iCourse').innerText = c;
+            document.getElementById('iSec').innerText = `YEAR: ${y} | SECTION: ${s}`;
+            document.getElementById('infoModal').classList.remove('hidden');
+        }
+        let curSid = null, stream = null, imgs = [];
+        async function enroll(id, name) {
+            curSid = id; imgs = [];
+            document.getElementById('mName').innerText = "ENROLLING: " + name;
+            document.getElementById('scanModal').classList.remove('hidden');
+            stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
+            document.getElementById('v').srcObject = stream;
+        }
+        function closeScanner() { if(stream) stream.getTracks().forEach(t=>t.stop()); document.getElementById('scanModal').classList.add('hidden'); }
+        async function startCapture() {
+            const btn = document.getElementById('capBtn'), lbl = document.getElementById('shotLabel'), c = document.getElementById('c'), v = document.getElementById('v');
+            btn.disabled = true;
+            for(let i=1; i<=5; i++) {
+                lbl.innerText = `SHOT ${i} OF 5 - HOLD STILL...`;
+                await new Promise(r => setTimeout(r, 800));
+                c.width = 200; c.height = 200;
+                c.getContext('2d').drawImage(v, 0, 0, 200, 200);
+                imgs.push(c.toDataURL('image/jpeg'));
+            }
+            btn.innerText = "SAVING...";
+            const res = await fetch('/api/enroll_multi_face', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id:curSid, images:imgs}) });
+            const data = await res.json();
+            if(data.success) location.reload(); else { alert(data.error); location.reload(); }
+        }
+    </script>
+</body>
+</html>

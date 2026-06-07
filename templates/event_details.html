@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="/manifest.json">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style> video { transform: scaleX(1); } </style>
+</head>
+<body class="bg-[#0b0e14] text-white p-6">
+    <div class="max-w-md mx-auto text-center">
+        <a href="/" class="text-[9px] font-black text-indigo-500 uppercase block mb-4 italic">← Back</a>
+        <h1 class="text-2xl font-black uppercase italic tracking-tighter">{{ event_name }}</h1>
+        
+        <div class="relative aspect-square bg-slate-900 rounded-[3rem] overflow-hidden border-2 border-slate-800 my-8 shadow-2xl">
+            <video id="v" class="w-full h-full object-cover hidden" autoplay playsinline></video>
+            
+            <div id="val-ui" class="absolute inset-0 bg-slate-900/95 flex flex-col items-center justify-center p-8 hidden">
+                <div class="w-16 h-16 bg-emerald-500/20 text-emerald-500 rounded-full flex items-center justify-center mb-4 border border-emerald-500/50">
+                    <i class="fas fa-check text-2xl"></i>
+                </div>
+                <h2 id="rName" class="text-lg font-black uppercase text-white tracking-tighter"></h2>
+                <p id="rInfo" class="text-[9px] text-slate-500 font-bold uppercase mb-6"></p>
+                <button onclick="save()" class="w-full bg-emerald-600 py-4 rounded-2xl font-black uppercase text-[10px] mb-2 shadow-lg shadow-emerald-500/20">Confirm Log</button>
+                <button onclick="location.reload()" class="text-slate-600 font-bold uppercase text-[8px]">Reject</button>
+            </div>
+
+            <div id="standby" class="absolute inset-0 flex flex-col items-center justify-center">
+                <i class="fas fa-expand text-3xl text-slate-800 mb-2"></i>
+                <p id="stat-text" class="text-slate-700 text-[9px] font-black uppercase">Ready for Scanning</p>
+            </div>
+        </div>
+
+        <button id="scan-btn" onclick="scan()" class="w-full bg-indigo-600 py-6 rounded-[2.5rem] font-black uppercase text-xs mb-10 italic">Begin Capture</button>
+
+        <div class="text-left space-y-4">
+            <p class="text-[9px] font-black text-slate-500 uppercase tracking-widest text-center italic">Logs Folder</p>
+            {% for course, sections in structure.items() %}
+            <div class="bg-slate-900 p-6 rounded-[2rem] border border-slate-800 mb-2">
+                <p class="text-[10px] text-indigo-400 font-black uppercase mb-3">{{ course }}</p>
+                <div class="grid grid-cols-2 gap-2">
+                    {% for sec in sections %}
+                    <a href="/history?event={{event_name}}&course={{course}}&section={{sec}}" class="bg-black/40 p-4 rounded-xl text-[9px] font-black text-center border border-slate-800">SEC {{ sec }}</a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    <canvas id="c" class="hidden"></canvas>
+    <script>
+        let stream = null, curId = null;
+        async function scan() {
+            const v = document.getElementById('v'), btn = document.getElementById('scan-btn'), stat = document.getElementById('stat-text');
+            btn.disabled = true;
+            stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
+            v.srcObject = stream; v.classList.remove('hidden');
+            document.getElementById('standby').classList.add('hidden');
+            let t = 4;
+            const timer = setInterval(() => {
+                t--; stat.innerText = "CAPTURING IN " + t + "S...";
+                if(t <= 0) { clearInterval(timer); capture(); }
+            }, 1000);
+        }
+        async function capture() {
+            const c = document.getElementById('c'), v = document.getElementById('v'), val = document.getElementById('val-ui');
+            c.width = 200; c.height = 200; c.getContext('2d').drawImage(v, 0, 0, 200, 200);
+            stream.getTracks().forEach(t => t.stop());
+            v.classList.add('hidden');
+            const res = await fetch('/api/identify_face', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({image:c.toDataURL('image/jpeg')}) });
+            const data = await res.json();
+            if(data.success) {
+                curId = data.id; document.getElementById('rName').innerText = data.name;
+                document.getElementById('rInfo').innerText = `${data.course} | ${data.year}-${data.section}`;
+                val.classList.remove('hidden');
+            } else { alert("FACE NOT RECOGNIZED"); location.reload(); }
+        }
+        async function save() {
+            await fetch('/api/save_attendance', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id:curId, event:"{{event_name}}"}) });
+            alert("SAVED!"); location.reload();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>CST | Year Levels</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-slate-900 text-white min-h-screen p-10 font-sans">
+    <div class="max-w-5xl mx-auto">
+        <header class="mb-12">
+            <a href="{{ url_for('view_event', event_name=event) }}" class="text-slate-500 hover:text-blue-400 transition text-sm uppercase tracking-widest font-bold"><i class="fa-solid fa-arrow-left mr-2"></i> Back to Courses</a>
+            <h1 class="text-5xl font-black mt-6 tracking-tighter text-blue-500 uppercase">{{ course }}</h1>
+            <p class="text-slate-500 italic mt-2 text-lg">Year Level Selection</p>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {% for y in years %}
+            <a href="{{ url_for('view_sections', event_name=event, course=course, year_f=y) }}" class="group bg-slate-800 p-10 rounded-[2.5rem] border border-slate-700 hover:border-blue-500 transition-all text-center shadow-xl block">
+                <div class="w-16 h-16 bg-blue-600/10 text-blue-500 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-6 group-hover:bg-blue-600 group-hover:text-white transition">
+                    <i class="fa-solid fa-layer-group"></i>
+                </div>
+                <span class="text-2xl font-black tracking-tight block group-hover:text-blue-400 transition">{{ y }}</span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</body>
+</html>

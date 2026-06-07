@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>CST | Sections</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-slate-900 text-white min-h-screen p-10 font-sans">
+    <div class="max-w-5xl mx-auto">
+        <header class="mb-12">
+            <a href="{{ url_for('view_years', event_name=event, course=course) }}" class="text-slate-500 hover:text-blue-400 transition text-sm uppercase tracking-widest font-bold"><i class="fa-solid fa-arrow-left mr-2"></i> Back to Year Levels</a>
+            <h1 class="text-5xl font-black mt-6 tracking-tighter text-blue-500 uppercase">{{ year }}</h1>
+            <p class="text-slate-500 italic mt-2 text-lg italic">Select Section to View Log Files</p>
+        </header>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {% for s in sections %}
+            <a href="{{ url_for('view_log_deep', event_name=event, course=course, year_f=year, sec_f=s) }}" class="group bg-slate-800 border border-slate-700 p-8 rounded-[2rem] hover:bg-blue-600 transition-all shadow-xl text-center">
+                <div class="text-xs font-bold text-slate-500 group-hover:text-blue-100 uppercase mb-2">Section</div>
+                <div class="text-3xl font-black group-hover:scale-110 transition">{{ s }}</div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</body>
+</html>

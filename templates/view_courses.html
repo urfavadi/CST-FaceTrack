@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>CST | Courses</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-slate-900 text-white min-h-screen p-10 font-sans">
+    <div class="max-w-5xl mx-auto">
+        <header class="mb-12">
+            <a href="/" class="text-slate-500 hover:text-blue-400 transition text-sm uppercase tracking-widest font-bold"><i class="fa-solid fa-arrow-left mr-2"></i> Back to Dashboard</a>
+            <h1 class="text-5xl font-black mt-6 tracking-tighter text-blue-500 uppercase">{{ event }}</h1>
+            <p class="text-slate-500 italic mt-2">Select course to continue.</p>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {% for c in courses %}
+            <a href="{{ url_for('view_years', event_name=event, course=c) }}" class="group bg-slate-800 p-8 rounded-[2rem] border border-slate-700 hover:border-blue-500 transition-all shadow-xl flex justify-between items-center">
+                <div>
+                    <span class="text-xs font-black text-blue-500 uppercase tracking-[0.2em] block mb-1">Course</span>
+                    <span class="text-2xl font-bold tracking-tight group-hover:text-blue-400 transition">{{ c }}</span>
+                </div>
+                <div class="w-12 h-12 bg-slate-900 rounded-full flex items-center justify-center group-hover:bg-blue-600 transition">
+                    <i class="fa-solid fa-chevron-right text-slate-600 group-hover:text-white"></i>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</body>
+</html>
